@@ -1,8 +1,10 @@
-"use client"
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { auth } from '../lib/firebase';
-import { getData } from '../hooks/useDB';
+"use client";
+
+import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+import { getData } from "../hooks/useDB";
+import { auth, isFirebaseConfigured } from "../lib/firebase";
 
 interface User {
   uid: string;
@@ -20,42 +22,48 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
+/** Builds the app's user from the Firebase user and the optional `users/{uid}` profile doc. */
+async function loadUser(firebaseUser: FirebaseUser): Promise<User> {
+  const profile = await getData<Partial<User>>(`users/${firebaseUser.uid}`);
+  const data = profile.success ? profile.data : null;
+  return {
+    uid: firebaseUser.uid,
+    email: data?.email || firebaseUser.email,
+    displayName: data?.displayName || firebaseUser.displayName,
+    photoURL: data?.photoURL || firebaseUser.photoURL,
+  };
+}
+
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isFirebaseConfigured);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
-      if (firebaseUser) {
-        const userData = await getData<User>(`users/${firebaseUser.uid}`);
-        setUser(
-          {
-            uid: userData?.data?.uid ?? firebaseUser.uid,
-            email: userData?.data?.email ?? firebaseUser.email,
-            displayName: userData?.data?.displayName ?? "",
-            photoURL: userData?.data?.photoURL ?? "",
-          }
-        );
-      } else {
-        setUser(null);
-      }
+    if (!isFirebaseConfigured) return;
+    let active = true;
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      const next = firebaseUser ? await loadUser(firebaseUser) : null;
+      if (!active) return;
+      setUser(next);
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
-  return (
-    <UserContext.Provider value={{ user, setUser, loading }}>
-      {children}
-    </UserContext.Provider>
-  );
+  return <UserContext.Provider value={{ user, setUser, loading }}>{children}</UserContext.Provider>;
 };
 
 export const useUser = () => {
   const context = useContext(UserContext);
   if (!context) {
-    throw new Error('useUser must be used within a UserProvider');
+    throw new Error("useUser must be used within a UserProvider");
   }
   return context;
 };
+
+export type { User, UserContextType };

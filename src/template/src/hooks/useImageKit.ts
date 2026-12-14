@@ -1,93 +1,64 @@
-"use client"
+"use client";
+
+import { useCallback } from "react";
+
+import { auth } from "../lib/firebase";
+import { checkImageUpload } from "../lib/upload-rules";
+
+/**
+ * Uploads and lists images through this app's own API routes (/api/upload, /api/images),
+ * which hold the ImageKit private key on the server. The browser never sees the key.
+ * Both calls need a signed-in user and resolve to `{ success, data?, error? }`.
+ */
+
+export type ImageKitFile = {
+  fileId: string;
+  name: string;
+  url: string;
+  thumbnailUrl?: string;
+  filePath?: string;
+  width?: number;
+  height?: number;
+  size?: number;
+};
+
+export type ImageKitResult<T> = { success: true; data: T } | { success: false; error: Error };
+
+async function authorisedFetch<T>(input: string, init: RequestInit = {}): Promise<ImageKitResult<T>> {
+  const user = auth.currentUser;
+  if (!user) return { success: false, error: new Error("Sign in to use image uploads.") };
+
+  try {
+    const token = await user.getIdToken();
+    const response = await fetch(input, {
+      ...init,
+      headers: { ...init.headers, Authorization: `Bearer ${token}` },
+    });
+    const body = (await response.json().catch(() => null)) as
+      { success: true; data: T } | { success: false; error: string } | null;
+    if (!response.ok || !body?.success) {
+      const message = body && !body.success ? body.error : `Request failed (${response.status}).`;
+      return { success: false, error: new Error(message) };
+    }
+    return { success: true, data: body.data };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error : new Error(String(error)) };
+  }
+}
 
 const useImageKit = () => {
-    const publicKey = process.env.NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY;
-    const privateKey = process.env.NEXT_PUBLIC_IMAGEKIT_PRIVATE_KEY;
-    // const urlEndpoint = `https://ik.imagekit.io/${process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT!}`;
+  const sendData = useCallback(async (file: File): Promise<ImageKitResult<ImageKitFile>> => {
+    const check = checkImageUpload(file);
+    if (!check.ok) return { success: false, error: new Error(check.message) };
 
-    const sendData = async (file: File) => {
-        if (!publicKey) {
-            throw new Error("ImageKit public key is not defined in environment variables.");
-        }
-        if (!privateKey) {
-            try {
-                const forwardForm = new FormData();
-                forwardForm.append('file', file);
+    const form = new FormData();
+    form.append("file", file);
+    return authorisedFetch<ImageKitFile>("/api/upload", { method: "POST", body: form });
+  }, []);
 
-                const resp = await fetch('/api/upload', {
-                    method: 'POST',
-                    body: forwardForm,
-                });
+  const fetchPhotos = useCallback(() => authorisedFetch<ImageKitFile[]>("/api/images"), []);
 
-                if (!resp.ok) {
-                    const text = await resp.text().catch(() => '');
-                    return { success: false, error: new Error(`Server upload failed: ${resp.status} ${resp.statusText} - ${text}`) };
-                }
-
-                const data = await resp.json();
-                return { success: data.success, data };
-            } catch (err) {
-                return { success: false, error: err };
-            }
-        }
-
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("fileName", file.name || "upload");
-
-        try {
-            const basicAuth = typeof btoa === "function"
-                ? `Basic ${btoa(`${privateKey}:`)}`
-                : `Basic ${Buffer.from(`${privateKey}:`).toString("base64")}`;
-
-            const response = await fetch("https://upload.imagekit.io/api/v1/files/upload", {
-                method: "POST",
-                headers: {
-                    Authorization: basicAuth,
-                },
-                body: formData,
-            });
-
-            if (!response.ok) {
-                const text = await response.text().catch(() => "");
-                return {
-                    success: false,
-                    error: new Error(`Error uploading image: ${response.status} ${response.statusText} - ${text}`),
-                };
-            }
-
-            const data = await response.json();
-            return { success: true, data };
-        } catch (error) {
-            return { success: false, error };
-        }
-    }
-
-    const fetchPhotos = async () => {
-        if (!publicKey) {
-            throw new Error("ImageKit public key is not defined in environment variables.");
-        }
-        try {
-            const response = await fetch(`https://api.imagekit.io/v1/files`, {
-                method: "GET",
-                headers: {
-                    Authorization: `Basic ${btoa(`${privateKey}:`)}`,
-                },
-            });
-
-            if (!response.ok) {
-                const text = await response.text().catch(() => "");
-                throw new Error(`Error fetching photos: ${response.status} ${response.statusText} - ${text}`);
-            }
-
-            const data = await response.json();
-            return { success: true, data };
-        } catch (error) {
-            return { success: false, error };
-        }
-    }
-
-    return { sendData, fetchPhotos };
-}
+  return { sendData, fetchPhotos };
+};
 
 export default useImageKit;

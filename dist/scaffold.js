@@ -6,15 +6,31 @@ import { writeEnvFile } from "./prompts.js";
 // projects are copied straight from the installed CLI. dist/scaffold.js -> ../src/template
 export const TEMPLATE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "template");
 // Never copy local build output, installs or secrets from the template folder.
-const SKIP = new Set(["node_modules", ".next", ".env", ".env.local", ".DS_Store", "tsconfig.tsbuildinfo"]);
+const SKIP = new Set(["node_modules", ".next", "coverage", ".env", ".env.local", ".DS_Store", "tsconfig.tsbuildinfo"]);
 // npm drops .gitignore files when publishing, so recreate it if it went missing.
-const DEFAULT_GITIGNORE = `node_modules
+const DEFAULT_GITIGNORE = `# dependencies
+node_modules
+
+# next.js build output
 .next
 out
+build
+*.tsbuildinfo
+
+# env files (keep .env.example)
 .env
 .env*.local
-*.tsbuildinfo
+
+# tests
+coverage
+
+# firebase
+.firebase
+*-debug.log
+
+# misc
 .DS_Store
+.vercel
 `;
 /** A project name must be a plain folder name: letters, numbers, dot, dash, underscore. */
 export const PROJECT_NAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/;

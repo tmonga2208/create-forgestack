@@ -1,23 +1,41 @@
-import { initializeApp } from "firebase/app";
+import { getApp, getApps, initializeApp, type FirebaseOptions } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getDatabase } from "firebase/database";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID
+import { firebaseEnv, isFirebaseConfigured, missingFirebaseEnv } from "./env";
+
+/**
+ * Stand-in values used only when the Firebase variables are missing, so the app can
+ * still build and render (for example in CI). Every helper checks
+ * `isFirebaseConfigured` first and returns a clear error instead of calling Firebase.
+ */
+const NOT_CONFIGURED: FirebaseOptions = {
+  apiKey: "not-configured",
+  authDomain: "not-configured.firebaseapp.com",
+  projectId: "not-configured",
+  storageBucket: "not-configured.firebasestorage.app",
+  databaseURL: "https://not-configured-default-rtdb.firebaseio.com",
+  appId: "not-configured",
 };
 
-const app = initializeApp(firebaseConfig);
+if (!isFirebaseConfigured && typeof window !== "undefined") {
+  console.error(
+    `[ForgeStack] Firebase is not configured. Add ${missingFirebaseEnv().join(", ")} to .env.local and restart the dev server.`,
+  );
+}
+
+const config: FirebaseOptions = isFirebaseConfigured
+  ? Object.fromEntries(Object.entries(firebaseEnv).filter(([, value]) => value))
+  : NOT_CONFIGURED;
+
+// Reuse the app on hot reload instead of initialising it twice.
+const app = getApps().length ? getApp() : initializeApp(config);
+
 const auth = getAuth(app);
 const db = getFirestore(app);
 const database = getDatabase(app);
 const storage = getStorage(app);
 
-export { auth, database, storage ,db };
+export { app, auth, database, db, storage, isFirebaseConfigured };

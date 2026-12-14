@@ -1,4 +1,4 @@
-import { Database, ref, set, get, remove, update, onValue } from "firebase/database";
+import { Database, ref, set, get, remove, update, onValue, type Unsubscribe } from "firebase/database";
 
 interface FirebaseResult<T = void> {
   success: boolean;
@@ -46,12 +46,22 @@ const updateData = async <T>(database: Database, path: string, data: Partial<T>)
   }
 };
 
-/** Calls `callback` now and on every change. Returns a function that stops listening. */
-const subscribeToData = <T>(database: Database, path: string, callback: (data: T | null) => void): (() => void) => {
-  const dataRef = ref(database, path);
-  return onValue(dataRef, (snapshot) => {
-    callback(snapshot.exists() ? snapshot.val() : null);
-  });
+/**
+ * Listens to a path and calls `callback` on every change.
+ * Returns the unsubscribe function: call it when the component unmounts.
+ */
+const subscribeToData = <T>(
+  database: Database,
+  path: string,
+  callback: (data: T | null) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe => {
+  return onValue(
+    ref(database, path),
+    (snapshot) => callback(snapshot.exists() ? (snapshot.val() as T) : null),
+    (error) => (onError ? onError(error) : console.error(`Realtime Database listener on "${path}" failed:`, error)),
+  );
 };
 
 export { addData, getData, deleteData, updateData, subscribeToData };
+export type { FirebaseResult };

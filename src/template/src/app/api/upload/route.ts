@@ -1,45 +1,37 @@
-import { NextResponse } from 'next/server'
+import { getRequestUser } from "@/lib/server/auth";
+import { fail, ok } from "@/lib/server/http";
+import { imageKitPrivateKey, uploadToImageKit, userFolder } from "@/lib/server/imagekit";
+import { checkImageUpload, safeFileName } from "@/lib/upload-rules";
 
+/**
+ * POST /api/upload — uploads one image to ImageKit for the signed-in user.
+ * Send multipart form data with a `file` field and `Authorization: Bearer <Firebase ID token>`.
+ * Files land in /users/<uid> and must pass the rules in src/lib/upload-rules.ts.
+ */
 export async function POST(req: Request) {
-    try {
-        const privateKey = process.env.IMAGEKIT_PRIVATE_KEY || process.env.NEXT_PRIVATE_IMAGEKIT_KEY || process.env.NEXT_PUBLIC_IMAGEKIT_PRIVATE_KEY;
+  const user = await getRequestUser(req);
+  if (!user) return fail(401, "Sign in to upload images.");
 
-        if (!privateKey) {
-            return NextResponse.json({ success: false, error: 'ImageKit private key not configured on server.' }, { status: 500 });
-        }
+  const privateKey = imageKitPrivateKey();
+  if (!privateKey) return fail(503, "Image uploads aren't set up. Add IMAGEKIT_PRIVATE_KEY to the server environment.");
 
-        const form = await req.formData();
-        const file = form.get('file') as unknown as File | null;
-        if (!file) {
-            return NextResponse.json({ success: false, error: 'No file provided.' }, { status: 400 });
-        }
+  const form = await req.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof Blob)) return fail(400, "Attach an image in the `file` field.");
 
-        const arrayBuffer = await file.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
+  const check = checkImageUpload(file);
+  if (!check.ok) return fail(check.status, check.message);
 
-        // Create a new FormData for forwarding to ImageKit
-        const forwardForm = new FormData();
-        // In the server environment the global File/Blob constructors are available in Next.js
-        forwardForm.append('file', new Blob([buffer]), (file as File).name || 'upload');
-
-        const auth = `Basic ${Buffer.from(`${privateKey}:`).toString('base64')}`;
-
-        const response = await fetch('https://upload.imagekit.io/api/v1/files/upload', {
-            method: 'POST',
-            headers: {
-                Authorization: auth,
-            },
-            body: forwardForm,
-        });
-
-        const text = await response.text();
-        try {
-            const data = JSON.parse(text);
-            return NextResponse.json({ success: response.ok, data, status: response.status }, { status: response.status });
-        } catch {
-            return NextResponse.json({ success: response.ok, raw: text }, { status: response.status });
-        }
-    } catch (error) {
-        return NextResponse.json({ success: false, error: String(error) }, { status: 500 });
+  const name = safeFileName(file instanceof File ? file.name : undefined);
+  try {
+    const result = await uploadToImageKit(privateKey, file, name, userFolder(user.uid));
+    if (!result.ok) {
+      console.error("[upload] ImageKit refused the upload:", result.status, result.message);
+      return fail(502, "The image service refused the upload. Please try again.");
     }
+    return ok(result.data, 201);
+  } catch (error) {
+    console.error("[upload] ImageKit request failed:", error);
+    return fail(502, "Couldn't reach the image service. Please try again.");
+  }
 }

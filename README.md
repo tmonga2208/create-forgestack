@@ -74,21 +74,32 @@ This will launch your app at `http://localhost:3000`.
 
 ```
 my-app/
-│── public/         # Static assets
+│── .github/workflows/ci.yml  # Lint, format, typecheck, test and build on every push
+│── public/                   # Static assets
 │── src/
-│   ├── components/ # Reusable UI components
-│   ├── hooks/      # Custom Firebase hooks
-│   ├── pages/      # Next.js pages
-│   ├── styles/     # Global styles
-│   ├── utils/      # Utility functions
-│── .env.local      # Firebase credentials
-│── AGENTS.md       # Notes for AI coding agents
-│── package.json    # Dependencies & scripts
+│   ├── app/                  # Routes, layout, error and 404 pages, robots.txt, sitemap.xml
+│   │   └── api/              # Upload and image routes (server-side ImageKit)
+│   ├── components/           # UI components (shadcn/ui in components/ui)
+│   ├── context/              # User, theme and ImageKit providers
+│   ├── hooks/                # Firebase and ImageKit helpers
+│   └── lib/                  # Firebase setup, env checks; lib/server is server-only
+│── firestore.rules           # Security rules (also storage.rules, database.rules.json)
+│── .env.example              # Every environment variable, documented
+│── .env.local                # Your values (written by the CLI, never committed)
+│── AGENTS.md                 # Notes for AI coding agents
 ```
+
+## ✅ Production-ready defaults
+
+- The ImageKit private key stays on the server; uploads go through API routes that check the user's Firebase ID token.
+- Sign-in helpers return clear error messages (`{ success: false, message }`) instead of failing silently.
+- Missing Firebase values don't break the build: you get a warning and an on-page setup notice.
+- Security headers, locked-down Firebase rules, SEO metadata, accessible auth forms.
+- Vitest + Testing Library, ESLint, Prettier and a GitHub Actions workflow. Run `npm run check` before you push.
 
 ## 🎨 Theming
 
-ForgeStack supports **light/dark mode** out of the box. You can customize the theme in `src/styles/globals.css`.
+ForgeStack supports **light/dark mode** out of the box. You can customize the theme in `src/app/globals.css`.
 
 ## 📜 License
 
