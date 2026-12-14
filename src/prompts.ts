@@ -2,7 +2,7 @@ import inquirer from "inquirer";
 import fs from "fs-extra";
 import path from "path";
 
-const FIREBASE_FIELDS = [
+export const FIREBASE_FIELDS = [
   { name: "apiKey", env: "NEXT_PUBLIC_FIREBASE_API_KEY", message: "Firebase API Key:" },
   { name: "authDomain", env: "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN", message: "Firebase Auth Domain:" },
   { name: "databaseURL", env: "NEXT_PUBLIC_FIREBASE_DATABASE_URL", message: "Firebase Realtime Database URL:" },
@@ -12,25 +12,39 @@ const FIREBASE_FIELDS = [
   { name: "appId", env: "NEXT_PUBLIC_FIREBASE_APP_ID", message: "Firebase App ID:" },
 ] as const;
 
-/**
- * Ask for the Firebase config and write it to `.env.local` inside the new project.
- * Any answer can be left blank and filled in later. When `skip` is true, or when
- * there is no interactive terminal (CI, piped input), the prompts are skipped and
- * an `.env.local` with empty values is written instead.
- */
-export async function promptFirebaseConfig(projectPath: string, skip = false) {
-  let answers: Record<string, string> = {};
+export type FirebaseKey = (typeof FIREBASE_FIELDS)[number]["name"];
+export type FirebaseConfig = Partial<Record<FirebaseKey, string>>;
 
-  if (!skip && process.stdin.isTTY) {
-    console.log("\nEnter your Firebase config (press Enter to skip any field and fill it in later):\n");
-    answers = await inquirer.prompt(
-      FIREBASE_FIELDS.map((f) => ({ type: "input", name: f.name, message: f.message }))
-    );
+/** Firebase values already set as NEXT_PUBLIC_FIREBASE_* environment variables, if any. */
+export function firebaseConfigFromEnv(env: NodeJS.ProcessEnv = process.env): FirebaseConfig {
+  const config: FirebaseConfig = {};
+  for (const f of FIREBASE_FIELDS) {
+    const value = env[f.env];
+    if (value) config[f.name] = value;
   }
+  return config;
+}
 
+/**
+ * Ask for the Firebase config in the terminal. Values already set as
+ * NEXT_PUBLIC_FIREBASE_* environment variables are offered as defaults.
+ * With `skip`, or when there is no interactive terminal (CI, AI agents, piped
+ * input), no questions are asked and only those environment variables are used.
+ */
+export async function promptFirebaseConfig(skip = false): Promise<FirebaseConfig> {
+  const fromEnv = firebaseConfigFromEnv();
+  if (skip || !process.stdin.isTTY) return fromEnv;
+
+  console.log("\nEnter your Firebase config (press Enter to skip any field and fill it in later):\n");
+  return inquirer.prompt(
+    FIREBASE_FIELDS.map((f) => ({ type: "input", name: f.name, message: f.message, default: fromEnv[f.name] }))
+  );
+}
+
+/** Write the Firebase config to `.env.local` in the project. Missing values are left blank. */
+export async function writeEnvFile(projectPath: string, config: FirebaseConfig) {
   const envConfig =
-    FIREBASE_FIELDS.map((f) => `${f.env}=${(answers[f.name] ?? "").trim()}`).join("\n") + "\n";
-
+    FIREBASE_FIELDS.map((f) => `${f.env}=${(config[f.name] ?? "").trim()}`).join("\n") + "\n";
   const envFilePath = path.join(projectPath, ".env.local");
   await fs.writeFile(envFilePath, envConfig);
   return envFilePath;
