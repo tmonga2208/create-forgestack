@@ -22,14 +22,15 @@ Firebase config lives in `.env.local` (never commit it):
 Image uploads use ImageKit through `src/app/api/upload/route.ts` and `src/hooks/useImageKit.ts`.
 
 ## Where things are
-- `src/hooks/useAuth.ts`: `handleSignIn`, `handleSignUp`, `handleGoogleAuth`, `handleLogout`
+- `src/hooks/useAuth.ts`: `handleSignIn`, `handleSignUp`, `handleGoogleAuth`, `handleLogout`, `handleResetPassword`; each returns `{ success, data?, error? }`
 - `src/hooks/useDB.ts`: Firestore helpers (`addData`, `getData`, `getCollection`, `deleteData`); each returns `{ success, data?, error? }`
-- `src/hooks/useRealtimeDB.ts`: Realtime Database helpers with the same result shape
-- `src/hooks/useStorage.ts` (`uploadFile`, `getFileURL`, `deleteFile`) and `src/hooks/useImageKit.ts`: file uploads
-- `src/context/usercontext.tsx`: the signed-in user (`useUser()`)
+- `src/hooks/useRealtimeDB.ts`: Realtime Database helpers with the same result shape; `subscribeToData` returns a function that stops listening
+- `src/hooks/useStorage.ts` (`uploadFile` with optional progress, `getFileURL`, `deleteFile`) and `src/hooks/useImageKit.ts`: file uploads
+- `src/context/usercontext.tsx`: the signed-in user (`useUser()` gives `user` and `loading`)
 - `src/app/`: routes; `src/app/api/`: route handlers
 
 ## Conventions
 - Use the hooks above instead of calling Firebase directly from components.
 - Components that use hooks, context or browser APIs need `"use client"` at the top.
 - Import from `src` with the `@/` alias, e.g. `@/components/ui/button`.
+- Ready-made parts built on these hooks (auth card, uploads, live lists, waitlist and more): https://forgestack-parts.vercel.app. Add one with `npx shadcn@latest add https://forgestack-parts.vercel.app/r/<name>.json`.
