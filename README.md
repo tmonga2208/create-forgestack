@@ -21,11 +21,12 @@ Create a new project:
 ```bash
 npx create-forgestack my-app
 cd my-app
+npm install
 ```
 
 ## 🛠 Setup Firebase
 
-After creating the project, you’ll be prompted to enter your Firebase configuration. Ensure you have a Firebase project set up and retrieve your API keys from the Firebase Console.
+After creating the project, you’ll be prompted to enter your Firebase configuration. Ensure you have a Firebase project set up and retrieve your API keys from the Firebase Console. The values are saved to `.env.local` in your new project. Leave any field blank to fill it in later, or run with `--skip-firebase` to skip the prompts entirely.
 
 ## 🚀 Running the Project
 

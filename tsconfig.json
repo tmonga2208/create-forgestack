@@ -1,8 +1,10 @@
 {
   "compilerOptions": {
-     "baseUrl": "./src", 
+    "baseUrl": "./src",
     "paths": {
-      "@/*": ["./*"] 
+      "@/*": [
+        "./*"
+      ]
     },
     "target": "ESNext",
     "module": "ESNext",
@@ -13,10 +15,14 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true,
-     "jsx": "preserve", 
+    "jsx": "preserve",
     "jsxImportSource": "react",
     "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/template"
+  ]
 }
-

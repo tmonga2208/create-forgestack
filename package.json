@@ -1,19 +1,34 @@
 {
   "name": "create-forgestack",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "CLI to scaffold a Next.js + Firebase project",
   "type": "module",
   "bin": {
     "create-forgestack": "./bin/index.js"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/tmonga2208/createforgestack.git"
-  },
+  "files": [
+    "bin",
+    "dist",
+    "src/template",
+    "!src/template/node_modules",
+    "!src/template/.next",
+    "!src/template/.env*",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc",
     "start": "node bin/index.js",
-    "dev": "ts-node src/index.ts"
+    "dev": "ts-node src/index.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tmonga2208/create-forgestack.git"
+  },
+  "homepage": "https://github.com/tmonga2208/create-forgestack#readme",
+  "bugs": {
+    "url": "https://github.com/tmonga2208/create-forgestack/issues"
   },
   "keywords": [
     "cli",
@@ -24,16 +39,16 @@
   ],
   "author": "tmonga2208",
   "license": "MIT",
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "dependencies": {
     "chalk": "^5.3.0",
     "commander": "^11.1.0",
-    "degit": "^2.8.4",
-    "download": "^8.0.0",
     "fs-extra": "^11.2.0",
     "inquirer": "^9.2.3"
   },
   "devDependencies": {
-    "@types/download": "^8.0.5",
     "@types/fs-extra": "^11.0.4",
     "@types/inquirer": "^9.0.7",
     "@types/node": "^20.11.20",

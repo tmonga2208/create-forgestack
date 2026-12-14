@@ -1,14 +1,19 @@
 import { Command } from "commander";
+import { createRequire } from "module";
 import { createProject } from "./createProject.js";
 import { introText } from "./utils.js";
+// Read the version from package.json so `--version` always matches what npm installed.
+const require = createRequire(import.meta.url);
+const { version } = require("../package.json");
 const program = new Command();
 program
     .name("create-forgestack")
-    .version("1.2.3")
+    .version(version)
     .description("CLI to generate a Next.js + Firebase project")
     .argument("<project-name>", "Name of the new project")
-    .action(async (projectName) => {
+    .option("--skip-firebase", "Skip the Firebase prompts (writes an empty .env.local to fill in later)")
+    .action(async (projectName, options) => {
     introText();
-    await createProject(projectName);
+    await createProject(projectName, { skipFirebase: Boolean(options.skipFirebase) });
 });
 export default program;
