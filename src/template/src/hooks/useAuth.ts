@@ -1,72 +1,63 @@
 import {
-  signInWithEmailAndPassword,
-  signOut,
-  signInWithPopup,
   createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
   GoogleAuthProvider,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
   type User,
 } from "firebase/auth";
-import { auth } from "../lib/firebase";
+
+import { authErrorCode, authErrorMessage } from "../lib/auth-errors";
+import { auth, isFirebaseConfigured } from "../lib/firebase";
+
+/**
+ * Every helper resolves to a result and never throws, so forms can show `message`.
+ * `code` is the Firebase error code (e.g. "auth/invalid-email") when there is one.
+ */
+export type AuthResult<T = void> =
+  | { success: true; data: T; error?: undefined }
+  | { success: false; data?: undefined; error: unknown; code?: string; message: string };
 
 const provider = new GoogleAuthProvider();
 
-// Same shape as the other hooks: check `success`, read `error.code` for the Firebase reason.
-interface AuthResult<T = void> {
-  success: boolean;
-  data?: T | null;
-  error?: unknown;
+function failure(error: unknown): AuthResult<never> {
+  return { success: false, error, code: authErrorCode(error), message: authErrorMessage(error) };
 }
 
-const handleSignIn = async (email: string, password: string): Promise<AuthResult<User>> => {
-  try {
-    const { user } = await signInWithEmailAndPassword(auth, email, password);
-    return { success: true, data: user };
-  } catch (error) {
-    console.error(error);
-    return { success: false, error };
-  }
-};
+function success<T>(data: T): AuthResult<T> {
+  return { success: true, data };
+}
 
-const handleSignUp = async (email: string, password: string): Promise<AuthResult<User>> => {
-  try {
-    const { user } = await createUserWithEmailAndPassword(auth, email, password);
-    return { success: true, data: user };
-  } catch (error) {
-    console.error(error);
-    return { success: false, error };
-  }
-};
+const NOT_CONFIGURED = { code: "auth/not-configured" };
 
-const handleLogout = async (): Promise<AuthResult> => {
+async function run<T>(action: () => Promise<T>): Promise<AuthResult<T>> {
+  if (!isFirebaseConfigured) return failure(NOT_CONFIGURED);
   try {
-    await signOut(auth);
-    return { success: true };
+    return success(await action());
   } catch (error) {
-    console.error(error);
-    return { success: false, error };
+    if (process.env.NODE_ENV !== "production") console.error(error);
+    return failure(error);
   }
-};
+}
 
-const handleGoogleAuth = async (): Promise<AuthResult<User>> => {
-  try {
-    const { user } = await signInWithPopup(auth, provider);
-    return { success: true, data: user };
-  } catch (error) {
-    console.error(error);
-    return { success: false, error };
-  }
-};
+const handleSignIn = (email: string, password: string): Promise<AuthResult<User>> =>
+  run(async () => (await signInWithEmailAndPassword(auth, email.trim(), password)).user);
 
-const handleResetPassword = async (email: string): Promise<AuthResult> => {
-  try {
-    await sendPasswordResetEmail(auth, email);
-    return { success: true };
-  } catch (error) {
-    console.error(error);
-    return { success: false, error };
-  }
-};
+/** Creates the account and, when given, sets the display name on the Firebase user. */
+const handleSignUp = (email: string, password: string, displayName?: string): Promise<AuthResult<User>> =>
+  run(async () => {
+    const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    if (displayName?.trim()) await updateProfile(user, { displayName: displayName.trim() });
+    return user;
+  });
 
-export { handleSignIn, handleLogout, handleGoogleAuth, handleSignUp, handleResetPassword };
-export type { AuthResult };
+const handleGoogleAuth = (): Promise<AuthResult<User>> => run(async () => (await signInWithPopup(auth, provider)).user);
+
+const handleLogout = (): Promise<AuthResult> => run(() => signOut(auth));
+
+const handleResetPassword = (email: string): Promise<AuthResult> =>
+  run(() => sendPasswordResetEmail(auth, email.trim()));
+
+export { handleSignIn, handleSignUp, handleGoogleAuth, handleLogout, handleResetPassword };

@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Starting point: everything is closed except each user's own profile.
+// Open up new collections one by one as you add them. Deploy with:
+//   npx firebase-tools deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // users/{uid}: the profile written at sign-up (displayName, email, photoURL, createdAt).
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt'])
+        && (!('displayName' in request.resource.data) || request.resource.data.displayName is string);
+      allow delete: if isOwner(uid);
+    }
+
+    // Deny anything not matched above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

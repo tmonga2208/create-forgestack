@@ -1,4 +1,11 @@
-import { ref, uploadBytesResumable, getDownloadURL, deleteObject, FirebaseStorage as Storage } from "firebase/storage";
+import {
+  deleteObject,
+  getDownloadURL,
+  ref,
+  uploadBytesResumable,
+  type FirebaseStorage as Storage,
+} from "firebase/storage";
+
 import { storage } from "../lib/firebase";
 
 interface StorageResult<T = void> {
@@ -16,8 +23,8 @@ const uploadFile = async (
 ): Promise<StorageResult<string>> => {
   try {
     const storageRef = ref(storage, path);
-    const task = uploadBytesResumable(storageRef, file, { contentType: file.type });
-    task.on("state_changed", (s) => onProgress?.((s.bytesTransferred / s.totalBytes) * 100));
+    const task = uploadBytesResumable(storageRef, file, { contentType: file.type || undefined });
+    task.on("state_changed", (s) => onProgress?.(s.totalBytes ? (s.bytesTransferred / s.totalBytes) * 100 : 0));
     await task;
     const url = await getDownloadURL(storageRef);
     return { success: true, data: url };
@@ -28,8 +35,7 @@ const uploadFile = async (
 
 const getFileURL = async (storage: Storage, path: string): Promise<StorageResult<string>> => {
   try {
-    const storageRef = ref(storage, path);
-    const url = await getDownloadURL(storageRef);
+    const url = await getDownloadURL(ref(storage, path));
     return { success: true, data: url };
   } catch (error) {
     return { success: false, error };
@@ -38,8 +44,7 @@ const getFileURL = async (storage: Storage, path: string): Promise<StorageResult
 
 const deleteFile = async (storage: Storage, path: string): Promise<StorageResult> => {
   try {
-    const storageRef = ref(storage, path);
-    await deleteObject(storageRef);
+    await deleteObject(ref(storage, path));
     return { success: true };
   } catch (error) {
     return { success: false, error };
@@ -47,3 +52,4 @@ const deleteFile = async (storage: Storage, path: string): Promise<StorageResult
 };
 
 export { storage, uploadFile, getFileURL, deleteFile };
+export type { StorageResult };

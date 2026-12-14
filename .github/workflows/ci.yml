@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  template:
+    name: Scaffold and check the template
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # Install the CLI the way users get it (from the packed tarball) and scaffold a project.
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - run: npx --yes --package "$(ls "$RUNNER_TEMP"/create-forgestack-*.tgz)" create-forgestack ci-app --skip-firebase
+        working-directory: ${{ runner.temp }}
+      - name: Check the new project
+        working-directory: ${{ runner.temp }}/ci-app
+        run: |
+          npm ci
+          npm run lint
+          npm run format:check
+          npm run typecheck
+          npm test
+          npm run build

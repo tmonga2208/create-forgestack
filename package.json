@@ -1,6 +1,6 @@
 {
   "name": "create-forgestack",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "CLI and MCP server to scaffold a Next.js + Firebase project",
   "type": "module",
   "bin": {
@@ -12,7 +12,11 @@
     "src/template",
     "!src/template/node_modules",
     "!src/template/.next",
-    "!src/template/.env*",
+    "!src/template/.env",
+    "!src/template/.env.local",
+    "!src/template/.env.*.local",
+    "!src/template/coverage",
+    "!src/template/tsconfig.tsbuildinfo",
     "README.md",
     "LICENSE"
   ],

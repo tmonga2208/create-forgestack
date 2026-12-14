@@ -41,10 +41,21 @@ export async function promptFirebaseConfig(skip = false): Promise<FirebaseConfig
   );
 }
 
-/** Write the Firebase config to `.env.local` in the project. Missing values are left blank. */
+/** Write `.env.local` in the project: the Firebase config plus the optional settings, left blank. */
 export async function writeEnvFile(projectPath: string, config: FirebaseConfig) {
-  const envConfig =
-    FIREBASE_FIELDS.map((f) => `${f.env}=${(config[f.name] ?? "").trim()}`).join("\n") + "\n";
+  const firebase = FIREBASE_FIELDS.map((f) => `${f.env}=${(config[f.name] ?? "").trim()}`).join("\n");
+  const envConfig = `# Local settings for this app. Never commit this file. See .env.example for what each one does.
+
+# Firebase web app config (Firebase console -> Project settings -> Your apps)
+${firebase}
+
+# Public URL of the site, used for metadata, sitemap.xml and robots.txt
+NEXT_PUBLIC_SITE_URL=
+
+# Optional: ImageKit uploads. The private key is server-only: never prefix it with NEXT_PUBLIC_.
+NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT=
+IMAGEKIT_PRIVATE_KEY=
+`;
   const envFilePath = path.join(projectPath, ".env.local");
   await fs.writeFile(envFilePath, envConfig);
   return envFilePath;

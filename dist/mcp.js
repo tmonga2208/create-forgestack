@@ -36,7 +36,7 @@ Main packages: ${deps}
 Scripts: ${Object.entries(pkg.scripts ?? {}).map(([k, v]) => `npm run ${k} (${v})`).join("; ")}
 Firebase hooks in src/hooks: ${hooks.join(", ")}
 Environment variables written to .env.local: ${FIREBASE_FIELDS.map((f) => f.env).join(", ")}
-Optional ImageKit uploads: NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY, IMAGEKIT_PRIVATE_KEY, NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT
+Also in .env.local: NEXT_PUBLIC_SITE_URL, and for optional ImageKit uploads NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT and IMAGEKIT_PRIVATE_KEY (server-only)
 
 ${guide}`.trim();
 }
@@ -83,7 +83,7 @@ export async function startMcpServer(version) {
             if (!result.ok)
                 return text(lines.join("\n"), true);
         }
-        lines.push("Next steps:", `  cd ${projectPath}`, ...(install ? [] : ["  npm install"]), "  npm run dev   (http://localhost:3000)", "The app needs the Firebase values in .env.local before `npm run build` succeeds.", "See AGENTS.md in the project for how the code is organised.");
+        lines.push("Next steps:", `  cd ${projectPath}`, ...(install ? [] : ["  npm install"]), "  npm run dev   (http://localhost:3000)", "Sign-in and data need the Firebase values in .env.local; without them the app builds with a warning and shows a setup notice.", "Run `npm run check` (lint, typecheck, tests) after changes.", "See AGENTS.md in the project for how the code is organised.");
         return text(lines.join("\n"));
     });
     server.registerTool("get_forgestack_template_info", {

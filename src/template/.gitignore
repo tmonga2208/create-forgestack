@@ -1,4 +1,23 @@
+# dependencies
 node_modules
-.env
+
+# next.js build output
 .next
-.env.local
+out
+build
+*.tsbuildinfo
+
+# env files (keep .env.example)
+.env
+.env*.local
+
+# tests
+coverage
+
+# firebase
+.firebase
+*-debug.log
+
+# misc
+.DS_Store
+.vercel
