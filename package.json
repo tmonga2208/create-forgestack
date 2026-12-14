@@ -1,7 +1,7 @@
 {
   "name": "create-forgestack",
-  "version": "2.1.0",
-  "description": "CLI to scaffold a Next.js + Firebase project",
+  "version": "2.2.0",
+  "description": "CLI and MCP server to scaffold a Next.js + Firebase project",
   "type": "module",
   "bin": {
     "create-forgestack": "./bin/index.js"
@@ -35,7 +35,10 @@
     "firebase",
     "nextjs",
     "starter",
-    "forgestack"
+    "forgestack",
+    "mcp",
+    "mcp-server",
+    "ai-agents"
   ],
   "author": "tmonga2208",
   "license": "MIT",
@@ -43,10 +46,12 @@
     "node": ">=20.9.0"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "chalk": "^5.3.0",
     "commander": "^11.1.0",
     "fs-extra": "^11.2.0",
-    "inquirer": "^9.2.3"
+    "inquirer": "^9.2.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/fs-extra": "^11.0.4",
