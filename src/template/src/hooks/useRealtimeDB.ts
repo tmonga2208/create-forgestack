@@ -46,9 +46,10 @@ const updateData = async <T>(database: Database, path: string, data: Partial<T>)
   }
 };
 
-const subscribeToData = <T>(database: Database, path: string, callback: (data: T | null) => void): void => {
+/** Calls `callback` now and on every change. Returns a function that stops listening. */
+const subscribeToData = <T>(database: Database, path: string, callback: (data: T | null) => void): (() => void) => {
   const dataRef = ref(database, path);
-  onValue(dataRef, (snapshot) => {
+  return onValue(dataRef, (snapshot) => {
     callback(snapshot.exists() ? snapshot.val() : null);
   });
 };

@@ -1,4 +1,5 @@
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject, FirebaseStorage as Storage } from "firebase/storage";
+import { ref, uploadBytesResumable, getDownloadURL, deleteObject, FirebaseStorage as Storage } from "firebase/storage";
+import { storage } from "../lib/firebase";
 
 interface StorageResult<T = void> {
   success: boolean;
@@ -6,12 +7,18 @@ interface StorageResult<T = void> {
   error?: unknown;
 }
 
-const storage = getStorage();
-
-const uploadFile = async (storage: Storage, path: string, file: File): Promise<StorageResult<string>> => {
+/** Uploads a file and returns its download URL. `onProgress` gets 0 to 100 as it goes. */
+const uploadFile = async (
+  storage: Storage,
+  path: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<StorageResult<string>> => {
   try {
     const storageRef = ref(storage, path);
-    await uploadBytes(storageRef, file);
+    const task = uploadBytesResumable(storageRef, file, { contentType: file.type });
+    task.on("state_changed", (s) => onProgress?.((s.bytesTransferred / s.totalBytes) * 100));
+    await task;
     const url = await getDownloadURL(storageRef);
     return { success: true, data: url };
   } catch (error) {
